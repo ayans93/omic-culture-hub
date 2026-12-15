@@ -236,6 +236,7 @@ function handleRegistration(params) {
   // ever flip to waitlisted. bookingCode is carried forward into the
   // confirmation email below (step 3) when this ran successfully.
   var suronKaSafarBookingCode = '';
+  var suronKaSafarQrBlob = null;
   if (eventName === 'Suron Ka Safar') {
     try {
       var sksSheet = SpreadsheetApp.openById(SURON_KA_SAFAR_SHEET_ID).getSheetByName(SURON_KA_SAFAR_SHEET_TAB_NAME);
@@ -249,9 +250,11 @@ function handleRegistration(params) {
         status: 'CNF ' + sksSeatNumber,
         bookingCode: suronKaSafarBookingCode,
       });
+      suronKaSafarQrBlob = fetchSuronKaSafarQrBlob_(suronKaSafarBookingCode);
     } catch (err) {
       Logger.log('appendSuronKaSafarRegistrationToSheet_ failed: ' + err);
       suronKaSafarBookingCode = '';
+      suronKaSafarQrBlob = null;
     }
   }
 
@@ -271,6 +274,7 @@ function handleRegistration(params) {
         eventVenue: eventVenue,
         eventBlurb: eventBlurb,
         bookingCode: suronKaSafarBookingCode,
+        qrBlob: suronKaSafarQrBlob,
       });
     } catch (err) {
       // Swallow — the admin notification already succeeded above.
@@ -381,6 +385,20 @@ function generateSuronKaSafarBookingCode_() {
   return randomPart(4) + '-' + randomPart(4);
 }
 
+// Same api.qrserver.com approach as fetchAndhaYugQrBlob_/fetchNewtonQrBlob_
+// above -- encodes just the raw booking code string, nothing else.
+function fetchSuronKaSafarQrBlob_(bookingCode) {
+  try {
+    var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=' + encodeURIComponent(bookingCode);
+    var response = UrlFetchApp.fetch(qrUrl, { muteHttpExceptions: true });
+    if (response.getResponseCode() !== 200) return null;
+    return response.getBlob().setName('suron-ka-safar-booking-qr.png');
+  } catch (err) {
+    Logger.log('fetchSuronKaSafarQrBlob_ failed: ' + err);
+    return null;
+  }
+}
+
 // Sends the registrant their own "you're confirmed" email. `eventDate`,
 // `eventTime`, and `eventVenue` are optional — a page that doesn't set the
 // corresponding data-event-* attribute (see src/main.js) just gets a
@@ -421,13 +439,23 @@ function sendRegistrantConfirmation_(info) {
   var textBody = textLines.join('\n');
   var htmlBody = buildRegistrantConfirmationHtml_(info, firstName, hasDetails);
 
-  MailApp.sendEmail({
+  // info.qrBlob is only ever set right now for Suron Ka Safar (see
+  // handleRegistration above, which fetches it via
+  // fetchSuronKaSafarQrBlob_ once a booking code exists) -- every other
+  // caller of this function passes no qrBlob, so inlineImages stays empty
+  // for them and nothing changes in their emails.
+  var mailOptions = {
     to: info.email,
     subject: "You're registered: " + info.eventName,
     body: textBody,
     htmlBody: htmlBody,
     name: SENDER_NAME,
-  });
+  };
+  if (info.qrBlob) {
+    mailOptions.inlineImages = { confirmationQr: info.qrBlob };
+  }
+
+  MailApp.sendEmail(mailOptions);
 }
 
 function buildRegistrantConfirmationHtml_(info, firstName, hasDetails) {
@@ -466,6 +494,12 @@ function buildRegistrantConfirmationHtml_(info, firstName, hasDetails) {
     ? '<p style="margin:0 0 20px;color:#8a8378;font-size:13px;">Booking code: <strong style="color:#17140f;">' + escape(info.bookingCode) + '</strong></p>'
     : '';
 
+  var qrBlock = info.qrBlob
+    ? '<div style="margin:0 0 20px;text-align:center;">' +
+        '<img src="cid:confirmationQr" width="200" height="200" alt="Booking QR code" style="display:inline-block;border:1px solid #e6dcc9;border-radius:12px;" />' +
+      '</div>'
+    : '';
+
   return (
     '<div style="background:#f4ede1;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;">' +
       '<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e6dcc9;border-radius:16px;padding:32px;">' +
@@ -477,6 +511,7 @@ function buildRegistrantConfirmationHtml_(info, firstName, hasDetails) {
         detailsBlock +
         blurbBlock +
         bookingCodeBlock +
+        qrBlock +
         '<p style="margin:24px 0 0;color:#8a8378;font-size:13px;line-height:1.6;">' +
           "We'll be in touch if there's anything else you need before the event. See you there!" +
         '</p>' +
