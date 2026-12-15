@@ -137,6 +137,19 @@ var ANDHA_YUG_THINGS_TO_NOTE = [
 // Same per-booking cap as Newton -- see NEWTON_MAX_GUESTS_PER_BOOKING above.
 var ANDHA_YUG_MAX_GUESTS_PER_BOOKING = 2;
 
+// The "Suron ka Safar Regn" tracking spreadsheet. Same deal as the other
+// per-event sheets above: the account this script runs as needs edit
+// access to it (it's owned by that same account here, so no sharing step
+// was needed). Columns: Name, Phone number, Email, Registration timestamp,
+// Guests, Status, Booking Code. Unlike Newton/Andha Yug, there's no seat
+// cap or waitlist for this show -- every registration is for exactly 1
+// guest (the page's "Guests" field is a frozen, disabled stepper showing
+// 1) and is simply logged here via appendSuronKaSafarRegistrationToSheet_
+// below, called from handleRegistration's generic flow.
+// https://docs.google.com/spreadsheets/d/1qQA1vhQj_V-N3q9fO6Bz8mQw4RW-tBFUV1H0X17hg-0
+var SURON_KA_SAFAR_SHEET_ID = '1qQA1vhQj_V-N3q9fO6Bz8mQw4RW-tBFUV1H0X17hg-0';
+var SURON_KA_SAFAR_SHEET_TAB_NAME = 'Sheet1';
+
 function doPost(e) {
   var params = (e && e.parameter) || {};
   var formType = params.formType || 'registration';
@@ -217,6 +230,31 @@ function handleRegistration(params) {
     }
   }
 
+  // 2c. Suron Ka Safar: logged the same way, but with a Status + Booking
+  // Code too (see SURON_KA_SAFAR_SHEET_ID above) -- there's no seat cap, so
+  // Status is just a running "CNF N" count rather than anything that can
+  // ever flip to waitlisted. bookingCode is carried forward into the
+  // confirmation email below (step 3) when this ran successfully.
+  var suronKaSafarBookingCode = '';
+  if (eventName === 'Suron Ka Safar') {
+    try {
+      var sksSheet = SpreadsheetApp.openById(SURON_KA_SAFAR_SHEET_ID).getSheetByName(SURON_KA_SAFAR_SHEET_TAB_NAME);
+      var sksSeatNumber = sksSheet ? Math.max(0, sksSheet.getLastRow() - 1) + 1 : 1;
+      suronKaSafarBookingCode = generateSuronKaSafarBookingCode_();
+      appendSuronKaSafarRegistrationToSheet_({
+        name: name,
+        phone: phone,
+        email: email,
+        timestamp: timestamp,
+        status: 'CNF ' + sksSeatNumber,
+        bookingCode: suronKaSafarBookingCode,
+      });
+    } catch (err) {
+      Logger.log('appendSuronKaSafarRegistrationToSheet_ failed: ' + err);
+      suronKaSafarBookingCode = '';
+    }
+  }
+
   // 3. Confirm the registration to the person who just signed up. This is
   // best-effort: if it fails for any reason (e.g. a malformed address that
   // slipped past client-side validation), the team notification above has
@@ -232,6 +270,7 @@ function handleRegistration(params) {
         eventTime: eventTime,
         eventVenue: eventVenue,
         eventBlurb: eventBlurb,
+        bookingCode: suronKaSafarBookingCode,
       });
     } catch (err) {
       // Swallow — the admin notification already succeeded above.
@@ -305,6 +344,43 @@ function appendUnspokenWorkshopRegistrationToSheet_(info) {
   sheet.getRange(targetRow, 1, 1, 4).setValues([[info.name, info.email, info.phone, info.timestamp]]);
 }
 
+// Appends one row to the "Suron ka Safar Regn" tracking spreadsheet,
+// matching its column order: Name, Phone number, Email, Registration
+// timestamp, Guests, Status, Booking Code. Called once per registration
+// (always 1 guest) from handleRegistration's generic flow above -- see
+// SURON_KA_SAFAR_SHEET_ID for why this is a plain append rather than the
+// seat-allocation logic Newton/Andha Yug use.
+function appendSuronKaSafarRegistrationToSheet_(info) {
+  var sheet = SpreadsheetApp.openById(SURON_KA_SAFAR_SHEET_ID).getSheetByName(SURON_KA_SAFAR_SHEET_TAB_NAME);
+  if (!sheet) return;
+
+  sheet.appendRow([
+    info.name,
+    info.phone,
+    info.email,
+    info.timestamp,
+    1,
+    info.status,
+    info.bookingCode || '',
+  ]);
+}
+
+// 8-character alphanumeric booking code formatted like "68NF-O8R3" -- same
+// format as generateAndhaYugBookingCode_ / generateNewtonBookingCode_
+// above, just not shared code between them since each event's generator
+// has always lived next to that event's own sheet-writing function here.
+function generateSuronKaSafarBookingCode_() {
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  function randomPart(length) {
+    var out = '';
+    for (var i = 0; i < length; i++) {
+      out += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return out;
+  }
+  return randomPart(4) + '-' + randomPart(4);
+}
+
 // Sends the registrant their own "you're confirmed" email. `eventDate`,
 // `eventTime`, and `eventVenue` are optional — a page that doesn't set the
 // corresponding data-event-* attribute (see src/main.js) just gets a
@@ -329,6 +405,10 @@ function sendRegistrantConfirmation_(info) {
 
   if (info.eventBlurb) {
     textLines.push('', info.eventBlurb);
+  }
+
+  if (info.bookingCode) {
+    textLines.push('', 'Booking code: ' + info.bookingCode);
   }
 
   textLines.push(
@@ -382,6 +462,10 @@ function buildRegistrantConfirmationHtml_(info, firstName, hasDetails) {
     ? '<p style="margin:0 0 20px;color:#4a4438;font-size:14px;line-height:1.6;">' + escape(info.eventBlurb) + '</p>'
     : '';
 
+  var bookingCodeBlock = info.bookingCode
+    ? '<p style="margin:0 0 20px;color:#8a8378;font-size:13px;">Booking code: <strong style="color:#17140f;">' + escape(info.bookingCode) + '</strong></p>'
+    : '';
+
   return (
     '<div style="background:#f4ede1;padding:32px 16px;font-family:Helvetica,Arial,sans-serif;">' +
       '<div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e6dcc9;border-radius:16px;padding:32px;">' +
@@ -392,6 +476,7 @@ function buildRegistrantConfirmationHtml_(info, firstName, hasDetails) {
         '</p>' +
         detailsBlock +
         blurbBlock +
+        bookingCodeBlock +
         '<p style="margin:24px 0 0;color:#8a8378;font-size:13px;line-height:1.6;">' +
           "We'll be in touch if there's anything else you need before the event. See you there!" +
         '</p>' +
