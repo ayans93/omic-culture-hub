@@ -1150,6 +1150,45 @@ a {
   cursor: not-allowed;
 }
 
+/* Frozen "Guests" stepper (e.g. Suron Ka Safar, where every registration is
+   always exactly 1 guest). Looks like a working stepper for visual
+   consistency with the radio-bubble guest picker on other show pages, but
+   both buttons are permanently disabled and never wired to any JS -- purely
+   decorative, so the count can never actually change. */
+.guest-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 10px;
+  border: 1px solid var(--cream-line);
+  border-radius: 999px;
+  background: #fff;
+  width: fit-content;
+}
+
+.guest-stepper__btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--cream-line);
+  background: #fff;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: not-allowed;
+}
+
+.guest-stepper__value {
+  min-width: 18px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* Registration form's venue link (pin icon + address), e.g. Newton */
 .register-card__location {
   display: inline-flex;

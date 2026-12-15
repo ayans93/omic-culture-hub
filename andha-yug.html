@@ -58,95 +58,17 @@
   <main class="layout">
 
     <section class="content content--top">
-      <div class="eyebrow-badge"><span class="dot dot--blue"></span>Upcoming Show</div>
+      <div class="eyebrow-badge"><span class="dot dot--muted"></span>Show</div>
 
       <img class="poster" src="/posters/andha-yug.jpg" alt="Andha Yug — The Age of Darkness. A dramatic reading of Dharamvir Bharati's classic verse play in Hindi, presented by theatrewallas. 1st Nov 2026, 7:30 PM, OMIC, Dubai." />
-
-      <a href="#register" class="btn btn--primary btn--block">Register</a>
     </section>
 
     <aside class="sidebar" id="register">
-      <div class="register-card" id="registerCard">
-
-        <div id="andhaYugFormWrap">
-          <h2 class="register-card__title">Register for Andha Yug</h2>
-          <p class="register-card__subtitle">Reserve your seat for this dramatic reading in Hindi. Only 50 seats available — after that, registrations join the waitlist.</p>
-
-          <a class="register-card__location" href="https://maps.app.goo.gl/UWvTuSzfT7zGVK7BA?g_st=ic" target="_blank" rel="noopener">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-            Goshi Warehouse City, Al Quoz, Dubai
-          </a>
-
-          <form id="andhaYugForm" novalidate>
-            <div class="field">
-              <label for="andhaYugName">Name</label>
-              <input type="text" id="andhaYugName" name="andhaYugName" placeholder="Your full name" autocomplete="name" />
-              <p class="error-message" id="andhaYugNameError"></p>
-            </div>
-
-            <div class="field">
-              <label>Number of Guests</label>
-              <div class="radio-bubble-group" id="andhaYugGuestCountGroup">
-                <label class="radio-bubble">
-                  <input type="radio" name="andhaYugGuestCount" value="1" checked />
-                  <span class="radio-bubble__dot" aria-hidden="true"></span>
-                  <span>1</span>
-                </label>
-                <label class="radio-bubble">
-                  <input type="radio" name="andhaYugGuestCount" value="2" />
-                  <span class="radio-bubble__dot" aria-hidden="true"></span>
-                  <span>2</span>
-                </label>
-              </div>
-              <p class="field-hint" id="andhaYugGuestCountHint"></p>
-            </div>
-
-            <div class="field" id="andhaYugSecondGuestWrap" hidden>
-              <label for="andhaYugSecondGuestContact">Phone number or email of 2nd guest <span class="field-optional">(optional)</span></label>
-              <input type="text" id="andhaYugSecondGuestContact" name="andhaYugSecondGuestContact" placeholder="+971 5X XXX XXXX or name@example.com" />
-              <p class="field-hint">So we can reach your guest directly if needed.</p>
-            </div>
-
-            <div class="field">
-              <label for="andhaYugPhone">Phone Number</label>
-              <div class="phone-field">
-                <select id="andhaYugPhoneCountry" class="phone-field__country" aria-label="Country code">
-                  <option value="971" selected>🇦🇪 +971</option>
-                  <option value="91">🇮🇳 +91</option>
-                </select>
-                <input type="tel" id="andhaYugPhone" name="andhaYugPhone" placeholder="5X XXX XXXX" autocomplete="tel-national" inputmode="numeric" />
-              </div>
-              <p class="error-message" id="andhaYugPhoneError"></p>
-            </div>
-
-            <div class="field">
-              <label for="andhaYugEmail">Email</label>
-              <input type="email" id="andhaYugEmail" name="andhaYugEmail" placeholder="you@example.com" autocomplete="email" />
-              <p class="error-message" id="andhaYugEmailError"></p>
-            </div>
-
-            <div class="field field--checkboxes">
-              <label class="field-checkbox">
-                <input type="checkbox" id="andhaYugConsent" name="andhaYugConsent" />
-                <span class="field-checkbox__label">I understand that the OMIC team may contact me with further details and to confirm my registration</span>
-              </label>
-              <label class="field-checkbox">
-                <input type="checkbox" id="andhaYugMarketingOptIn" name="andhaYugMarketingOptIn" />
-                <span class="field-checkbox__label">I'd like to hear about upcoming shows and events.</span>
-              </label>
-            </div>
-
-            <button type="submit" id="andhaYugSubmit" class="btn btn--primary btn--block" disabled>Register</button>
-          </form>
-        </div>
-
-        <div id="andhaYugClosedNotice" class="concluded-card" hidden>
-          <div class="concluded-card__icon" aria-hidden="true">&#10003;</div>
-          <h2 class="register-card__title">Registrations are full.</h2>
-          <p class="concluded-card__desc">We've reached capacity for Andha Yug, including the waitlist. Please check back for future shows.</p>
-          <a href="shows.html" class="btn btn--primary btn--block">Explore more shows</a>
-        </div>
-
+      <div class="register-card concluded-card" id="registerCard">
+        <div class="concluded-card__icon" aria-hidden="true">&#10003;</div>
+        <h2 class="register-card__title">This show has concluded.</h2>
+        <p class="concluded-card__desc">Thanks to everyone who joined us for Andha Yug. Please check back for future shows.</p>
+        <a href="shows.html" class="btn btn--primary btn--block">Explore more shows</a>
       </div>
 
       <div class="register-card">
@@ -285,8 +207,8 @@
         </div>
       </div>
 
-      <a href="#register" class="btn btn--primary btn--block btn--bottom">
-        Register
+      <a href="shows.html" class="btn btn--primary btn--block btn--bottom">
+        Explore more shows
       </a>
     </section>
 
